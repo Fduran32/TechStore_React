@@ -13,13 +13,61 @@ const clienteAxios = axios.create({
   timeout: 10000,
 });
 
-// Interceptor de Solicitud (Request): adjunta el JWT solo si sigue vigente
+// Si al token le quedan menos de 30 minutos, se renueva antes de enviar la petición
+export const UMBRAL_RENOVACION_MS = 30 * 60 * 1000;
+
+// Evita pedir varias renovaciones a la vez si salen muchas peticiones juntas
+let renovacionEnCurso = null;
+
+// Pide al backend un token nuevo (POST /api/auth/refresh) usando el token actual, que aún debe estar vigente.
+// Se usa axios directo (no clienteAxios) para que esta petición no vuelva a pasar por el interceptor.
+export function renovarToken() {
+  const tokenActual = localStorage.getItem("token");
+  if (!tokenActual) return Promise.resolve(null);
+
+  if (!renovacionEnCurso) {
+    renovacionEnCurso = axios
+      .post(`${API_URL}/api/auth/refresh`, null, {
+        headers: { Authorization: `Bearer ${tokenActual}` },
+        timeout: 10000,
+      })
+      .then(({ data }) => {
+        // Si el usuario cerró sesión mientras tanto, no se guarda el token nuevo
+        if (!data?.token || localStorage.getItem("token") !== tokenActual) return null;
+        localStorage.setItem("token", data.token);
+        if (data.rol) localStorage.setItem("rol", data.rol);
+        console.log("[INFO][JWT] Token renovado: la sesion se extiende 24 horas mas.");
+        return data.token;
+      })
+      .catch((error) => {
+        // Si no se pudo renovar, se sigue usando el token actual mientras esté vigente
+        console.warn("[WARN][JWT] No se pudo renovar el token:", error.response?.data || error.message);
+        return null;
+      })
+      .finally(() => {
+        renovacionEnCurso = null;
+      });
+  }
+
+  return renovacionEnCurso;
+}
+
+// Interceptor de Solicitud (Request): adjunta el JWT solo si sigue vigente y lo renueva si está por vencer
 clienteAxios.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("token");
+  async (config) => {
+    let token = localStorage.getItem("token");
 
     if (token) {
-      const restante = msRestantesToken(token);
+      let restante = msRestantesToken(token);
+      const esPeticionDeAuth = config.url?.includes("/auth/");
+
+      if (restante > 0 && restante < UMBRAL_RENOVACION_MS && !esPeticionDeAuth) {
+        const tokenNuevo = await renovarToken();
+        if (tokenNuevo) {
+          token = tokenNuevo;
+          restante = msRestantesToken(tokenNuevo);
+        }
+      }
 
       if (restante === 0) {
         // Token vencido: no se envía y se cierra la sesión en toda la app

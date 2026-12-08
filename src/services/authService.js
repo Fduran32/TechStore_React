@@ -1,4 +1,4 @@
-import clienteAxios from "./axiosConfig";
+import clienteAxios, { renovarToken } from "./axiosConfig";
 import { limpiarSesion, nombreConocido, tokenVigente } from "./sesion";
 
 export const authService = {
@@ -48,6 +48,11 @@ export const authService = {
   // Hay sesion solo si existe un token y no ha expirado
   estaAutenticado() {
     return tokenVigente(localStorage.getItem("token"));
+  },
+
+  // Pide al backend un token nuevo con 24 horas más (devuelve el token o null si no se pudo)
+  renovarToken() {
+    return renovarToken();
   },
 
   // Confirma el token con el servidor y sincroniza el rol con el que informa el backend
