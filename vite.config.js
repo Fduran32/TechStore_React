@@ -12,5 +12,13 @@ export default defineConfig({
     // Las pruebas *.browser.test.jsx corren aparte en Chromium: npm run test:browser
     exclude: [...configDefaults.exclude, "src/**/*.browser.test.{js,jsx}"],
     clearMocks: true,
+    // Cobertura del código: npm run coverage (reporte HTML en coverage/index.html)
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html", "json-summary"],
+      reportsDirectory: "./coverage",
+      include: ["src/**/*.{js,jsx}"],
+      exclude: ["src/**/*.test.{js,jsx}", "src/test/**", "src/main.jsx"],
+    },
   },
 });
