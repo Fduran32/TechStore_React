@@ -47,6 +47,9 @@ function InventarioPage({ rol }) {
   const [nuevoStock, setNuevoStock] = useState("");
   const [guardando, setGuardando] = useState(false);
 
+  // Errores de validación por campo (se muestran bajo cada input)
+  const [errores, setErrores] = useState({});
+
   const categoriasDisponibles = [
     "Mouse",
     "Teclado",
@@ -88,6 +91,26 @@ function InventarioPage({ rol }) {
     setProductos((lista) => lista.map((p) => (p.id === conImagen.id ? conImagen : p)));
   }
 
+  // Revisa cada campo del formulario y devuelve un mensaje por cada campo con error
+  function validarProducto(form, validarPrecioYStock = true) {
+    const e = {};
+    const nombre = String(form.nombre).trim();
+    if (!nombre) e.nombre = "El nombre es obligatorio.";
+    else if (nombre.length < 3) e.nombre = "El nombre debe tener al menos 3 caracteres.";
+
+    if (validarPrecioYStock) {
+      const precio = Number(form.precio);
+      if (form.precio === "" || !Number.isInteger(precio) || precio <= 0) {
+        e.precio = "Ingresa un precio entero mayor a 0.";
+      }
+      const stock = Number(form.stock);
+      if (form.stock === "" || !Number.isInteger(stock) || stock < 0) {
+        e.stock = "El stock debe ser un número entero igual o mayor a 0.";
+      }
+    }
+    return e;
+  }
+
   function mostrarAlerta(tipo, mensaje) {
     setAlerta({ tipo, mensaje });
     setTimeout(() => {
@@ -105,16 +128,16 @@ function InventarioPage({ rol }) {
       precio: "",
       stock: "",
     });
+    setErrores({});
     setModalCrear(true);
   }
 
   async function handleCrearProducto(e) {
     e.preventDefault();
     if (!esAdmin) return;
-    if (!formCrear.nombre.trim() || !formCrear.precio || formCrear.stock === "") {
-      mostrarAlerta("danger", "Por favor completa todos los campos obligatorios.");
-      return;
-    }
+    const erroresCrear = validarProducto(formCrear);
+    setErrores(erroresCrear);
+    if (Object.keys(erroresCrear).length > 0) return;
 
     try {
       setGuardando(true);
@@ -154,12 +177,17 @@ function InventarioPage({ rol }) {
       precio: prod.precio || "",
       stock: prod.stock !== undefined ? prod.stock : "",
     });
+    setErrores({});
     setModalEditar(true);
   }
 
   async function handleEditarProducto(e) {
     e.preventDefault();
     if (!productoSeleccionado) return;
+
+    const erroresEditar = validarProducto(formEditar, esAdmin);
+    setErrores(erroresEditar);
+    if (Object.keys(erroresEditar).length > 0) return;
 
     try {
       setGuardando(true);
@@ -195,6 +223,7 @@ function InventarioPage({ rol }) {
     if (!esAdmin) return;
     setProductoSeleccionado(prod);
     setNuevoStock(prod.stock !== undefined ? prod.stock : 0);
+    setErrores({});
     setModalStock(true);
   }
 
@@ -206,9 +235,10 @@ function InventarioPage({ rol }) {
       setGuardando(true);
       const stockNum = parseInt(nuevoStock, 10);
       if (isNaN(stockNum) || stockNum < 0) {
-        mostrarAlerta("danger", "El stock debe ser un número igual o mayor a 0.");
+        setErrores({ nuevoStock: "El stock debe ser un número igual o mayor a 0." });
         return;
       }
+      setErrores({});
 
       console.log(`[INFO][INVENTARIO] Ajustando stock de ID ${productoSeleccionado.id} a ${stockNum} (PATCH /api/productos/${productoSeleccionado.id}/stock)`);
       const { data: actualizado } = await clienteAxios.patch(`/api/productos/${productoSeleccionado.id}/stock`, {
@@ -300,16 +330,32 @@ function InventarioPage({ rol }) {
       {/* Barra de Filtros y Búsqueda */}
       <div className="row g-2 mb-4 bg-dark p-3 rounded border border-secondary align-items-center">
         <div className="col-12 col-md-6">
+          <label htmlFor="buscar-producto" className="visually-hidden">
+            Buscar producto
+          </label>
           <input
-            type="text"
+            type="search"
+            id="buscar-producto"
+            list="sugerencias-productos"
+            autoComplete="off"
             className="form-control bg-dark text-white border-secondary"
             placeholder="🔍 Buscar por nombre o descripción..."
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
           />
+          {/* Sugerencias del buscador con los nombres de los productos cargados */}
+          <datalist id="sugerencias-productos">
+            {productos.map((p) => (
+              <option key={p.id} value={p.nombre} />
+            ))}
+          </datalist>
         </div>
         <div className="col-12 col-md-4">
+          <label htmlFor="filtro-categoria" className="visually-hidden">
+            Filtrar por categoría
+          </label>
           <select
+            id="filtro-categoria"
             className="form-select bg-dark text-white border-secondary"
             value={filtroCategoria}
             onChange={(e) => setFiltroCategoria(e.target.value)}
@@ -447,22 +493,25 @@ function InventarioPage({ rol }) {
             ➕ Crear Nuevo Producto
           </Modal.Title>
         </Modal.Header>
-        <Form onSubmit={handleCrearProducto}>
+        <Form noValidate onSubmit={handleCrearProducto}>
           <Modal.Body className="bg-dark text-white">
-            <Form.Group className="mb-3">
+            <Form.Group className="mb-3" controlId="crear-nombre">
               <Form.Label className="small text-secondary">Nombre del Producto *</Form.Label>
               <Form.Control
                 type="text"
                 required
+                autoComplete="off"
                 placeholder="Ej: Teclado Mecánico RGB"
                 value={formCrear.nombre}
                 onChange={(e) => setFormCrear({ ...formCrear, nombre: e.target.value })}
+                isInvalid={!!errores.nombre}
                 className="bg-dark text-white border-secondary"
               />
+              <Form.Control.Feedback type="invalid">{errores.nombre}</Form.Control.Feedback>
             </Form.Group>
 
             <div className="row g-2 mb-3">
-              <div className="col-6">
+              <Form.Group className="col-6" controlId="crear-categoria">
                 <Form.Label className="small text-secondary">Categoría *</Form.Label>
                 <Form.Select
                   value={formCrear.categoria}
@@ -475,35 +524,43 @@ function InventarioPage({ rol }) {
                     </option>
                   ))}
                 </Form.Select>
-              </div>
-              <div className="col-6">
+              </Form.Group>
+              <Form.Group className="col-6" controlId="crear-precio">
                 <Form.Label className="small text-secondary">Precio ($CLP) *</Form.Label>
                 <Form.Control
                   type="number"
                   min="1"
+                  step="1"
                   required
+                  inputMode="numeric"
                   placeholder="39990"
                   value={formCrear.precio}
                   onChange={(e) => setFormCrear({ ...formCrear, precio: e.target.value })}
+                  isInvalid={!!errores.precio}
                   className="bg-dark text-white border-secondary"
                 />
-              </div>
+                <Form.Control.Feedback type="invalid">{errores.precio}</Form.Control.Feedback>
+              </Form.Group>
             </div>
 
-            <Form.Group className="mb-3">
+            <Form.Group className="mb-3" controlId="crear-stock">
               <Form.Label className="small text-secondary">Stock Inicial *</Form.Label>
               <Form.Control
                 type="number"
                 min="0"
+                step="1"
                 required
+                inputMode="numeric"
                 placeholder="10"
                 value={formCrear.stock}
                 onChange={(e) => setFormCrear({ ...formCrear, stock: e.target.value })}
+                isInvalid={!!errores.stock}
                 className="bg-dark text-white border-secondary"
               />
+              <Form.Control.Feedback type="invalid">{errores.stock}</Form.Control.Feedback>
             </Form.Group>
 
-            <Form.Group className="mb-2">
+            <Form.Group className="mb-2" controlId="crear-descripcion">
               <Form.Label className="small text-secondary">Descripción</Form.Label>
               <Form.Control
                 as="textarea"
@@ -535,21 +592,24 @@ function InventarioPage({ rol }) {
             ✏️ Editar Producto #{productoSeleccionado?.id}
           </Modal.Title>
         </Modal.Header>
-        <Form onSubmit={handleEditarProducto}>
+        <Form noValidate onSubmit={handleEditarProducto}>
           <Modal.Body className="bg-dark text-white">
-            <Form.Group className="mb-3">
+            <Form.Group className="mb-3" controlId="editar-nombre">
               <Form.Label className="small text-secondary">Nombre del Producto *</Form.Label>
               <Form.Control
                 type="text"
                 required
+                autoComplete="off"
                 value={formEditar.nombre}
                 onChange={(e) => setFormEditar({ ...formEditar, nombre: e.target.value })}
+                isInvalid={!!errores.nombre}
                 className="bg-dark text-white border-secondary"
               />
+              <Form.Control.Feedback type="invalid">{errores.nombre}</Form.Control.Feedback>
             </Form.Group>
 
             <div className="row g-2 mb-3">
-              <div className="col-6">
+              <Form.Group className="col-6" controlId="editar-categoria">
                 <Form.Label className="small text-secondary">Categoría *</Form.Label>
                 <Form.Select
                   value={formEditar.categoria}
@@ -562,32 +622,40 @@ function InventarioPage({ rol }) {
                     </option>
                   ))}
                 </Form.Select>
-              </div>
-              <div className="col-6">
+              </Form.Group>
+              <Form.Group className="col-6" controlId="editar-precio">
                 <Form.Label className="small text-secondary">Precio ($CLP) *</Form.Label>
                 <Form.Control
                   type="number"
                   min="1"
+                  step="1"
                   required
+                  inputMode="numeric"
                   disabled={!esAdmin}
                   value={formEditar.precio}
                   onChange={(e) => setFormEditar({ ...formEditar, precio: e.target.value })}
+                  isInvalid={!!errores.precio}
                   className="bg-dark text-white border-secondary"
                 />
-              </div>
+                <Form.Control.Feedback type="invalid">{errores.precio}</Form.Control.Feedback>
+              </Form.Group>
             </div>
 
-            <Form.Group className="mb-3">
+            <Form.Group className="mb-3" controlId="editar-stock">
               <Form.Label className="small text-secondary">Stock Actual *</Form.Label>
               <Form.Control
                 type="number"
                 min="0"
+                step="1"
                 required
+                inputMode="numeric"
                 disabled={!esAdmin}
                 value={formEditar.stock}
                 onChange={(e) => setFormEditar({ ...formEditar, stock: e.target.value })}
+                isInvalid={!!errores.stock}
                 className="bg-dark text-white border-secondary"
               />
+              <Form.Control.Feedback type="invalid">{errores.stock}</Form.Control.Feedback>
             </Form.Group>
 
             {!esAdmin && (
@@ -596,7 +664,7 @@ function InventarioPage({ rol }) {
               </p>
             )}
 
-            <Form.Group className="mb-2">
+            <Form.Group className="mb-2" controlId="editar-descripcion">
               <Form.Label className="small text-secondary">Descripción</Form.Label>
               <Form.Control
                 as="textarea"
@@ -627,22 +695,26 @@ function InventarioPage({ rol }) {
             🔢 Ajustar Stock
           </Modal.Title>
         </Modal.Header>
-        <Form onSubmit={handleAjustarStock}>
+        <Form noValidate onSubmit={handleAjustarStock}>
           <Modal.Body className="bg-dark text-white">
             <p className="small text-secondary mb-2">
               Producto: <strong className="text-white">{productoSeleccionado?.nombre}</strong>
             </p>
-            <Form.Group className="mb-2">
+            <Form.Group className="mb-2" controlId="stock-nuevo">
               <Form.Label className="small text-secondary">Nuevo Stock en Inventario:</Form.Label>
               <Form.Control
                 type="number"
                 min="0"
+                step="1"
                 required
+                inputMode="numeric"
                 value={nuevoStock}
                 onChange={(e) => setNuevoStock(e.target.value)}
+                isInvalid={!!errores.nuevoStock}
                 className="bg-dark text-white border-secondary fs-5 text-center fw-bold text-warning"
                 autoFocus
               />
+              <Form.Control.Feedback type="invalid">{errores.nuevoStock}</Form.Control.Feedback>
             </Form.Group>
           </Modal.Body>
           <Modal.Footer className="border-secondary bg-dark">

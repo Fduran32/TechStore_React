@@ -62,4 +62,10 @@ describe("BarraNavegacion (menú según el rol)", () => {
     expect(onLogout).not.toHaveBeenCalled();
     expect(screen.getByText("Página de inicio")).toBeInTheDocument();
   });
+
+  it("el menú va dentro del <header> de la página", () => {
+    renderBarra();
+
+    expect(screen.getByRole("banner")).toContainElement(screen.getByRole("navigation"));
+  });
 });

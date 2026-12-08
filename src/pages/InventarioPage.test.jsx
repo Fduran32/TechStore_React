@@ -174,4 +174,30 @@ describe("InventarioPage (CRUD de productos por rol)", () => {
     expect(screen.getByText("HyperX Alloy Origins")).toBeInTheDocument();
     expect(screen.queryByText("Logitech G502 HERO")).not.toBeInTheDocument();
   });
+
+  it("valida el formulario de creación y muestra el error bajo cada campo", async () => {
+    const user = userEvent.setup();
+    await renderInventario("ADMINISTRADOR");
+
+    await user.click(screen.getByRole("button", { name: /Nuevo Producto/ }));
+    const modal = within(await screen.findByRole("dialog"));
+    await user.type(modal.getByLabelText(/Nombre del Producto/), "AB");
+    await user.type(modal.getByLabelText(/Precio/), "0");
+    await user.click(modal.getByRole("button", { name: "Guardar Producto" }));
+
+    expect(modal.getByText("El nombre debe tener al menos 3 caracteres.")).toBeInTheDocument();
+    expect(modal.getByText("Ingresa un precio entero mayor a 0.")).toBeInTheDocument();
+    expect(modal.getByText("El stock debe ser un número entero igual o mayor a 0.")).toBeInTheDocument();
+    expect(modal.getByLabelText(/Stock Inicial/)).toHaveClass("is-invalid");
+    expect(clienteAxios.post).not.toHaveBeenCalled();
+  });
+
+  it("el buscador sugiere los nombres de los productos cargados", async () => {
+    await renderInventario("ADMINISTRADOR");
+
+    const buscador = screen.getByLabelText("Buscar producto");
+    expect(buscador).toHaveAttribute("list", "sugerencias-productos");
+    const sugerencias = document.querySelectorAll("#sugerencias-productos option");
+    expect([...sugerencias].map((o) => o.value)).toContain("HyperX Alloy Origins");
+  });
 });

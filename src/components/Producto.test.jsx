@@ -58,4 +58,11 @@ describe("Componente Producto", () => {
 
     expect(screen.getByRole("button", { name: /Agotado/i })).toBeDisabled();
   });
+
+  it("se marca como <article> con el nombre como título", () => {
+    render(<Producto producto={productoEjemplo} agregarAlCarrito={vi.fn()} />);
+
+    const tarjeta = screen.getByRole("article");
+    expect(tarjeta).toContainElement(screen.getByRole("heading", { name: "Teclado Mecánico RGB" }));
+  });
 });

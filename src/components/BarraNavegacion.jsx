@@ -90,89 +90,92 @@ function BarraNavegacion({ totalCarrito, usuario, rol, onLogout }) {
         </div>
       )}
 
-      <Navbar
-        expand="lg"
-        bg="dark"
-        data-bs-theme="dark"
-        className="border-bottom border-secondary"
-      >
-        <Container fluid className="layout-wrapper">
-          <Navbar.Brand
-            as={Link}
-            to="/"
-            className="fw-bold text-neon-blue"
-          >
-            TechStore
-          </Navbar.Brand>
+      {/* Encabezado del sitio: logo y menú principal */}
+      <header>
+        <Navbar
+          expand="lg"
+          bg="dark"
+          data-bs-theme="dark"
+          className="border-bottom border-secondary"
+        >
+          <Container fluid className="layout-wrapper">
+            <Navbar.Brand
+              as={Link}
+              to="/"
+              className="fw-bold text-neon-blue"
+            >
+              TechStore
+            </Navbar.Brand>
 
-          <Navbar.Toggle aria-controls="menu-principal" />
+            <Navbar.Toggle aria-controls="menu-principal" aria-label="Abrir menú" />
 
-          <Navbar.Collapse id="menu-principal">
-            <Nav className="ms-auto">
-              <Nav.Link as={Link} to="/">
-                Inicio
-              </Nav.Link>
+            <Navbar.Collapse id="menu-principal">
+              <Nav className="ms-auto">
+                <Nav.Link as={Link} to="/">
+                  Inicio
+                </Nav.Link>
 
-              <Nav.Link as={Link} to="/productos">
-                Productos
-              </Nav.Link>
+                <Nav.Link as={Link} to="/productos">
+                  Productos
+                </Nav.Link>
 
-              <Nav.Link as={Link} to="/carrito">
-                🛒 Carrito{" "}
-                {usuario && totalCarrito > 0 && (
-                  <span className="badge bg-primary ms-1">{totalCarrito}</span>
+                <Nav.Link as={Link} to="/carrito">
+                  🛒 Carrito{" "}
+                  {usuario && totalCarrito > 0 && (
+                    <span className="badge bg-primary ms-1">{totalCarrito}</span>
+                  )}
+                </Nav.Link>
+
+                {(rol === "ADMINISTRADOR" || rol === "VENDEDOR") && (
+                  <Nav.Link as={Link} to="/inventario" className="text-warning fw-semibold">
+                    📦 Inventario
+                  </Nav.Link>
                 )}
-              </Nav.Link>
 
-              {(rol === "ADMINISTRADOR" || rol === "VENDEDOR") && (
-                <Nav.Link as={Link} to="/inventario" className="text-warning fw-semibold">
-                  📦 Inventario
-                </Nav.Link>
-              )}
-
-              {usuario ? (
-                <div className="d-flex align-items-center gap-2 ms-lg-3">
-                  <Link
-                    to="/mis-compras"
-                    className="btn btn-outline-info fw-bold btn-sm d-flex align-items-center gap-1 text-decoration-none"
-                    title="Ver mis compras realizadas"
+                {usuario ? (
+                  <div className="d-flex align-items-center gap-2 ms-lg-3">
+                    <Link
+                      to="/mis-compras"
+                      className="btn btn-outline-info fw-bold btn-sm d-flex align-items-center gap-1 text-decoration-none"
+                      title="Ver mis compras realizadas"
+                    >
+                      👤 {usuario}
+                      {rol && (
+                        <span
+                          className={`badge ms-1 ${
+                            rol === "ADMINISTRADOR"
+                              ? "bg-danger"
+                              : rol === "VENDEDOR"
+                              ? "bg-warning text-dark"
+                              : "bg-info text-dark"
+                          }`}
+                        >
+                          {rol}
+                        </span>
+                      )}
+                    </Link>
+                    <button
+                      onClick={() => setMostrarConfirmacion(true)}
+                      className="btn btn-outline-danger btn-sm"
+                      title="Cerrar sesión"
+                    >
+                      🚪 Salir
+                    </button>
+                  </div>
+                ) : (
+                  <Nav.Link
+                    as={Link}
+                    to="/login"
+                    className="text-secondary"
                   >
-                    👤 {usuario}
-                    {rol && (
-                      <span
-                        className={`badge ms-1 ${
-                          rol === "ADMINISTRADOR"
-                            ? "bg-danger"
-                            : rol === "VENDEDOR"
-                            ? "bg-warning text-dark"
-                            : "bg-info text-dark"
-                        }`}
-                      >
-                        {rol}
-                      </span>
-                    )}
-                  </Link>
-                  <button
-                    onClick={() => setMostrarConfirmacion(true)}
-                    className="btn btn-outline-danger btn-sm"
-                    title="Cerrar sesión"
-                  >
-                    🚪 Salir
-                  </button>
-                </div>
-              ) : (
-                <Nav.Link
-                  as={Link}
-                  to="/login"
-                  className="text-secondary"
-                >
-                  👤 Iniciar Sesión
-                </Nav.Link>
-              )}
-            </Nav>
-          </Navbar.Collapse>
-        </Container>
-      </Navbar>
+                    👤 Iniciar Sesión
+                  </Nav.Link>
+                )}
+              </Nav>
+            </Navbar.Collapse>
+          </Container>
+        </Navbar>
+      </header>
     </>
   );
 }

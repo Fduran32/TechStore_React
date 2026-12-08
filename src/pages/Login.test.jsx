@@ -74,4 +74,30 @@ describe("Componente Login", () => {
     expect(localStorage.getItem("token")).toBeNull();
     expect(onLogin).not.toHaveBeenCalled();
   });
+
+  it("valida cada campo y muestra el error bajo el campo sin llamar al backend", async () => {
+    const user = userEvent.setup();
+    renderLogin();
+
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+    expect(screen.getByText("Ingresa tu usuario o tu RUT.")).toBeInTheDocument();
+    expect(screen.getByText("Ingresa tu contraseña.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Usuario")).toHaveClass("is-invalid");
+
+    await user.type(screen.getByLabelText("Usuario"), "admin");
+    await user.type(screen.getByLabelText("Contraseña"), "123");
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+    expect(screen.queryByText("Ingresa tu usuario o tu RUT.")).not.toBeInTheDocument();
+    expect(screen.getByText("La contraseña debe tener al menos 4 caracteres.")).toBeInTheDocument();
+    expect(clienteAxios.post).not.toHaveBeenCalled();
+  });
+
+  it("ayuda al navegador a autocompletar y sugiere las cuentas de prueba", () => {
+    renderLogin();
+
+    expect(screen.getByLabelText("Usuario")).toHaveAttribute("autocomplete", "username");
+    expect(screen.getByLabelText("Contraseña")).toHaveAttribute("autocomplete", "current-password");
+    const sugerencias = document.querySelectorAll("#usuarios-sugeridos option");
+    expect([...sugerencias].map((o) => o.value)).toEqual(["admin", "vendedor", "cliente"]);
+  });
 });

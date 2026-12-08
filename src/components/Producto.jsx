@@ -3,7 +3,8 @@ function Producto({ producto, mostrarDetalle = true, agregarAlCarrito }) {
 
   return (
     <div className="col-12 col-md-6 col-lg-4">
-      <div className="card h-100 bg-dark text-white border-secondary shadow-sm">
+      {/* Cada producto es un contenido independiente: se marca como <article> */}
+      <article className="card h-100 bg-dark text-white border-secondary shadow-sm">
         <img
           src={producto.imagen}
           className="card-img-top product-img"
@@ -13,9 +14,9 @@ function Producto({ producto, mostrarDetalle = true, agregarAlCarrito }) {
 
         <div className="card-body d-flex flex-column justify-content-between text-center">
           <div>
-            <h5 className="card-title fw-bold" style={fuenteOrbitron}>
+            <h3 className="card-title fw-bold fs-5" style={fuenteOrbitron}>
               {producto.nombre}
-            </h5>
+            </h3>
 
             {/* Solo mostramos la categoría, sin revelar números de stock */}
             <div className="d-flex justify-content-center my-2">
@@ -46,7 +47,7 @@ function Producto({ producto, mostrarDetalle = true, agregarAlCarrito }) {
             </>
           )}
         </div>
-      </div>
+      </article>
     </div>
   );
 }

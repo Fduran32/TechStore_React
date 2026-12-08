@@ -10,27 +10,26 @@ function Login({ onLogin }) {
   const [password, setPassword] = useState("");
   const [cargando, setCargando] = useState(false);
   const [alerta, setAlerta] = useState(null);
+  // Errores de validación que se muestran bajo cada campo
+  const [errores, setErrores] = useState({});
 
   const navigate = useNavigate();
 
   async function handleSubmit(e) {
     e.preventDefault();
 
+    // Validación por campo antes de llamar al backend
+    const nuevosErrores = {};
     if (!usuario.trim()) {
-      setAlerta({
-        tipo: "error",
-        titulo: "Usuario requerido",
-        mensaje: "Por favor ingresa tu nombre de usuario.",
-      });
-      return;
+      nuevosErrores.usuario = "Ingresa tu usuario o tu RUT.";
     }
-
-    if (password.length < 4) {
-      setAlerta({
-        tipo: "error",
-        titulo: "Contraseña muy corta",
-        mensaje: "La contraseña debe tener al menos 4 caracteres.",
-      });
+    if (!password) {
+      nuevosErrores.password = "Ingresa tu contraseña.";
+    } else if (password.length < 4) {
+      nuevosErrores.password = "La contraseña debe tener al menos 4 caracteres.";
+    }
+    setErrores(nuevosErrores);
+    if (Object.keys(nuevosErrores).length > 0) {
       return;
     }
 
@@ -149,7 +148,7 @@ function Login({ onLogin }) {
           Iniciar Sesión
         </h2>
 
-        <form onSubmit={handleSubmit}>
+        <form noValidate onSubmit={handleSubmit}>
           {/* Campo Usuario */}
           <div className="mb-3">
             <label htmlFor="usuario" className="form-label text-secondary">
@@ -159,12 +158,32 @@ function Login({ onLogin }) {
               type="text"
               id="usuario"
               name="usuario"
-              className="form-control bg-dark text-white border-secondary"
+              className={`form-control bg-dark text-white border-secondary ${
+                errores.usuario ? "is-invalid" : ""
+              }`}
               placeholder="Ingresa tu usuario (ej: admin, vendedor, cliente)"
+              autoComplete="username"
+              list="usuarios-sugeridos"
               value={usuario}
-              onChange={(e) => setUsuario(e.target.value)}
+              onChange={(e) => {
+                setUsuario(e.target.value);
+                setErrores({ ...errores, usuario: undefined });
+              }}
+              aria-invalid={!!errores.usuario}
+              aria-describedby={errores.usuario ? "usuario-error" : undefined}
               required
             />
+            {/* Sugerencias con las cuentas de prueba */}
+            <datalist id="usuarios-sugeridos">
+              <option value="admin" />
+              <option value="vendedor" />
+              <option value="cliente" />
+            </datalist>
+            {errores.usuario && (
+              <div id="usuario-error" className="invalid-feedback">
+                {errores.usuario}
+              </div>
+            )}
           </div>
 
           {/* Campo Contraseña con Ñ */}
@@ -176,12 +195,25 @@ function Login({ onLogin }) {
               type="password"
               id="password"
               name="password"
-              className="form-control bg-dark text-white border-secondary"
+              className={`form-control bg-dark text-white border-secondary ${
+                errores.password ? "is-invalid" : ""
+              }`}
               placeholder="Ingresa tu clave"
+              autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setErrores({ ...errores, password: undefined });
+              }}
+              aria-invalid={!!errores.password}
+              aria-describedby={errores.password ? "password-error" : undefined}
               required
             />
+            {errores.password && (
+              <div id="password-error" className="invalid-feedback">
+                {errores.password}
+              </div>
+            )}
           </div>
 
           {/* Botón Ingresar */}
